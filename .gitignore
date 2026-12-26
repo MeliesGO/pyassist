@@ -58,6 +58,7 @@ app/.cxx/
 pyext_store.json
 agent_playbook.json
 .mimocode/
+.kimi-code/
 
 # 去个人化：真机数据/备份/测试产物不入库（含个人信息）
 build_gate/*.png
