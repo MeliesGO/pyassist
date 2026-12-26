@@ -1,0 +1,270 @@
+{
+  "comment": "Watch configJson 契约向量（docs/Watch运行时原语方案.md §3.2）：Kotlin 侧 WatchConfigVectorTest 用 WatchCore.parseConfig 对拍。watch_create 的 config 是自由 object，桥面整条归一化校验、非法不落库——本文件是「agent 能造出什么」与「Kotlin 收什么」的双方契约样本。Python 侧 test_watch_tools.py 断言工具注册与向量文件可解析。",
+  "valid": [
+    {
+      "name": "电量低于20% becomes 通知（最小配置，其余走默认）",
+      "json": {
+        "semantic": "becomes",
+        "conditions": [
+          {
+            "key": "level",
+            "op": "lt",
+            "value": 20
+          }
+        ],
+        "action": {
+          "type": "notify",
+          "message": "电量低：{level}%"
+        }
+      },
+      "expect": {
+        "semantic": "becomes",
+        "remainMinutes": 0,
+        "conditionCount": 1,
+        "actionType": "notify",
+        "cooldownMinutes": 60,
+        "maxPerDay": 5,
+        "silent": false
+      }
+    },
+    {
+      "name": "remains 持续成立+script 动作",
+      "json": {
+        "semantic": "remains",
+        "remainMinutes": 10,
+        "conditions": [
+          {
+            "key": "level",
+            "op": "lt",
+            "value": 20
+          }
+        ],
+        "action": {
+          "type": "script",
+          "scriptId": 42
+        },
+        "policy": {
+          "cooldownMinutes": 30,
+          "maxPerDay": 3
+        }
+      },
+      "expect": {
+        "semantic": "remains",
+        "remainMinutes": 10,
+        "conditionCount": 1,
+        "actionType": "script",
+        "cooldownMinutes": 30,
+        "maxPerDay": 3,
+        "silent": false
+      }
+    },
+    {
+      "name": "changes 通知静默（无条件=任意键变化）",
+      "json": {
+        "semantic": "changes",
+        "action": {
+          "type": "notify",
+          "message": "状态变了",
+          "silent_hint": "顶层 policy 才管静默"
+        },
+        "policy": {
+          "silent": true,
+          "cooldownMinutes": 0,
+          "maxPerDay": 0
+        }
+      },
+      "expect": {
+        "semantic": "changes",
+        "conditionCount": 0,
+        "actionType": "notify",
+        "silent": true,
+        "cooldownMinutes": 0,
+        "maxPerDay": 0
+      }
+    },
+    {
+      "name": "exists 谓词允许缺 value + 未知键被归一化丢弃",
+      "json": {
+        "semantic": "changes",
+        "conditions": [
+          {
+            "key": "title",
+            "op": "exists"
+          }
+        ],
+        "future_field": "未知顶层键",
+        "action": {
+          "type": "notify",
+          "message": "m",
+          "unknown_action_key": 1
+        }
+      },
+      "expect": {
+        "semantic": "changes",
+        "conditionCount": 1,
+        "actionType": "notify",
+        "op": "exists"
+      }
+    },
+    {
+      "name": "语义条件：确定性谓词预筛 + semantic_query（WatchEngine 里 llmJudge fail-closed）",
+      "json": {
+        "semantic": "becomes",
+        "conditions": [
+          {
+            "key": "pkg",
+            "op": "eq",
+            "value": "com.tencent.mm"
+          }
+        ],
+        "semantic_query": "这条通知看起来是不是工作上的紧急事项",
+        "action": {
+          "type": "notify",
+          "message": "紧急：{title}"
+        }
+      },
+      "expect": {
+        "semantic": "becomes",
+        "conditionCount": 1,
+        "actionType": "notify",
+        "semanticQueryNonEmpty": true
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "未知语义",
+      "json": {
+        "semantic": "when",
+        "action": {
+          "type": "notify",
+          "message": "m"
+        }
+      },
+      "error_contains": "未知语义"
+    },
+    {
+      "name": "remains 缺时长",
+      "json": {
+        "semantic": "remains",
+        "conditions": [],
+        "action": {
+          "type": "notify",
+          "message": "m"
+        }
+      },
+      "error_contains": "remainMinutes"
+    },
+    {
+      "name": "remains 时长越界",
+      "json": {
+        "semantic": "remains",
+        "remainMinutes": 1441,
+        "action": {
+          "type": "notify",
+          "message": "m"
+        }
+      },
+      "error_contains": "remainMinutes"
+    },
+    {
+      "name": "未知 op",
+      "json": {
+        "conditions": [
+          {
+            "key": "a",
+            "op": "like",
+            "value": 1
+          }
+        ],
+        "action": {
+          "type": "notify",
+          "message": "m"
+        }
+      },
+      "error_contains": "未知 op"
+    },
+    {
+      "name": "谓词缺 key",
+      "json": {
+        "conditions": [
+          {
+            "op": "eq",
+            "value": 1
+          }
+        ],
+        "action": {
+          "type": "notify",
+          "message": "m"
+        }
+      },
+      "error_contains": "key"
+    },
+    {
+      "name": "谓词缺 value",
+      "json": {
+        "conditions": [
+          {
+            "key": "a",
+            "op": "eq"
+          }
+        ],
+        "action": {
+          "type": "notify",
+          "message": "m"
+        }
+      },
+      "error_contains": "value"
+    },
+    {
+      "name": "未知动作类型",
+      "json": {
+        "action": {
+          "type": "email"
+        }
+      },
+      "error_contains": "未知动作"
+    },
+    {
+      "name": "notify 缺 message",
+      "json": {
+        "action": {
+          "type": "notify"
+        }
+      },
+      "error_contains": "message"
+    },
+    {
+      "name": "script 缺 scriptId",
+      "json": {
+        "action": {
+          "type": "script"
+        }
+      },
+      "error_contains": "scriptId"
+    },
+    {
+      "name": "workflow 缺 workflowId",
+      "json": {
+        "action": {
+          "type": "workflow",
+          "workflowId": -1
+        }
+      },
+      "error_contains": "workflowId"
+    },
+    {
+      "name": "冷却为负",
+      "json": {
+        "action": {
+          "type": "notify",
+          "message": "m"
+        },
+        "policy": {
+          "cooldownMinutes": -5
+        }
+      },
+      "error_contains": "cooldownMinutes"
+    }
+  ]
+}

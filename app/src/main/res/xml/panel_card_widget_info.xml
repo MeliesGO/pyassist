@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 面板 4.0 R4 卡级小组件：2x2 起，添加时经 PanelCardWidgetConfigActivity 选面板+选卡；
+     状态刷新由面板页状态回流钩子（refreshForPanel）+ 本组件被拉起时自刷，不靠系统定时 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="80dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:initialLayout="@layout/widget_panel_card"
+    android:configure="com.pyassist.trigger.manual.PanelCardWidgetConfigActivity"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:resizeMode="horizontal|vertical" />

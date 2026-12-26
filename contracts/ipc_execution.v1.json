@@ -1,0 +1,52 @@
+{
+  "comment": "执行域 IPC 最小契约（Phase 0 脚手架，Phase 1 接入 ExecutionBus/PythonService）。Kotlin 侧 app/src/main/java/com/pyassist/engine/ipc/IpcEnvelope.kt 与 Python 侧 app/src/main/python/pyassist/ipc.py 同规镜像；改动字段/类型/取值必须同步本文件与双端用例 tools/tests/vectors/ipc_execution.json。",
+  "protocol": "pyassist-ipc",
+  "version": 1,
+  "domain": "execution",
+  "envelope_fields": ["v", "id", "correlationId", "type", "ts", "payload"],
+  "types": {
+    "execution.start": {
+      "payload_required": {
+        "logId": "int",
+        "scriptId": "int",
+        "scriptPath": "string",
+        "scriptName": "string",
+        "extrasJson": "string"
+      },
+      "payload_optional": {
+        "timeoutMs": "int"
+      }
+    },
+    "execution.cancel": {
+      "payload_required": {
+        "logId": "int"
+      },
+      "payload_optional": {
+        "reason": "string"
+      }
+    },
+    "execution.output": {
+      "payload_required": {
+        "logId": "int",
+        "stream": "string",
+        "text": "string"
+      },
+      "payload_optional": {
+        "seq": "int"
+      }
+    },
+    "execution.status": {
+      "payload_required": {
+        "logId": "int",
+        "status": "string"
+      },
+      "payload_optional": {
+        "ok": "bool",
+        "error": "string",
+        "finishedAt": "int"
+      }
+    }
+  },
+  "output_streams": ["stdout", "stderr", "system"],
+  "status_values": ["RUNNING", "SUCCESS", "FAILED", "CANCELED", "TIMEOUT", "KILLED"]
+}

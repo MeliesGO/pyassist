@@ -1,0 +1,70 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+
+# Gradle files
+.gradle/
+build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Android Studio
+*.iml
+.idea/
+*.iws
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Kotlin
+*.kotlin_module
+.kotlin/
+
+# Chaquopy
+__pycache__/
+*.pyc
+*.pyo
+
+# 本地开发工具链（不入库）
+.tools/
+
+# Arduino 固件编译产物（不入库）
+firmware/**/build/
+.vscode/
+
+# zvec 预编译 native 库（29MB 二进制不入库；从 GitHub Releases 下载 zvec-sdk-android-arm64.zip 解压 lib/libzvec_c_api.so 放入）
+# https://github.com/alibaba/zvec/releases （锁定 v0.7.0）
+app/src/main/jniLibs/
+app/.cxx/
+pyext_store.json
+agent_playbook.json
+.mimocode/
+
+# 去个人化：真机数据/备份/测试产物不入库（含个人信息）
+build_gate/*.png
+*.jks
+*.keystore
+build_gate/reflection_history.json
+build_gate/vdb_d512_backup.json
+build_gate/vdb_salvage2_result.json
+build_gate/vdb_repair_progress.json
+storage/

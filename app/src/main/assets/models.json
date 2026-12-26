@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "vits-melo-tts-zh_en",
+      "family": "tts",
+      "display": "vits-melo-tts-zh_en（中英双语·默认 TTS）",
+      "sizeBytes": 62914560,
+      "wired": true,
+      "delegate": "voice:tts",
+      "desc": "sherpa vits melo 中英双语单说话人 int8；设置页 TTS 引擎=本地时走它（播报/试听），未下载自动回退云端 MiMo",
+      "files": [
+        { "path": "model.int8.onnx", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/model.int8.onnx", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/model.int8.onnx", "sha256": "" },
+        { "path": "lexicon.txt", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/lexicon.txt", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/lexicon.txt", "sha256": "" },
+        { "path": "tokens.txt", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/tokens.txt", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/tokens.txt", "sha256": "" },
+        { "path": "date.fst", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/date.fst", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/date.fst", "sha256": "" },
+        { "path": "new_heteronym.fst", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/new_heteronym.fst", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/new_heteronym.fst", "sha256": "" },
+        { "path": "number.fst", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/number.fst", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/number.fst", "sha256": "" },
+        { "path": "phone.fst", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/phone.fst", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/phone.fst", "sha256": "" },
+        { "path": "dict/hmm_model.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/hmm_model.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/hmm_model.utf8", "sha256": "" },
+        { "path": "dict/idf.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/idf.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/idf.utf8", "sha256": "" },
+        { "path": "dict/jieba.dict.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/jieba.dict.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/jieba.dict.utf8", "sha256": "" },
+        { "path": "dict/stop_words.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/stop_words.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/stop_words.utf8", "sha256": "" },
+        { "path": "dict/user.dict.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/user.dict.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/user.dict.utf8", "sha256": "" },
+        { "path": "dict/pos_dict/char_state_tab.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/char_state_tab.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/char_state_tab.utf8", "sha256": "" },
+        { "path": "dict/pos_dict/prob_emit.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/prob_emit.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/prob_emit.utf8", "sha256": "" },
+        { "path": "dict/pos_dict/prob_start.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/prob_start.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/prob_start.utf8", "sha256": "" },
+        { "path": "dict/pos_dict/prob_trans.utf8", "url_primary": "https://hf-mirror.com/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/prob_trans.utf8", "url_fallback": "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/main/dict/pos_dict/prob_trans.utf8", "sha256": "" }
+      ]
+    },
+    {
+      "id": "vits-zh-hf-fanchen-unity",
+      "family": "tts",
+      "display": "vits-zh-hf-fanchen-unity（多说话人·备选）",
+      "sizeBytes": 0,
+      "wired": false,
+      "delegate": "",
+      "desc": "fanchen 合集多说话人 vits（音色更多），登记为备选；接线（LocalTtsApi 多模型支持）未做，暂不可下载",
+      "files": []
+    },
+    {
+      "id": "paraformer-zh-small-2024-03-09",
+      "family": "asr",
+      "display": "paraformer-zh-small（离线指令识别）",
+      "sizeBytes": 81788928,
+      "wired": true,
+      "delegate": "voice:asr",
+      "desc": "sherpa paraformer 中文 small int8；语音助手离线指令识别（设置页 ASR 引擎=离线时生效）",
+      "files": [
+        { "path": "model.int8.onnx", "url_primary": "https://hf-mirror.com/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09/resolve/main/model.int8.onnx", "url_fallback": "https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09/resolve/main/model.int8.onnx", "sha256": "" },
+        { "path": "tokens.txt", "url_primary": "https://hf-mirror.com/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09/resolve/main/tokens.txt", "url_fallback": "https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-small-2024-03-09/resolve/main/tokens.txt", "sha256": "" }
+      ]
+    },
+    {
+      "id": "whisper-largev3-turbo",
+      "family": "asr",
+      "display": "whisper-large-v3-turbo（大词表·备选）",
+      "sizeBytes": 0,
+      "wired": false,
+      "delegate": "",
+      "desc": "whisper large-v3 turbo 中英多语大词表，登记为备选；接线（替代 paraformer 的识别链路）未做，暂不可下载",
+      "files": []
+    },
+    {
+      "id": "qwen3-4b-q4_k_m",
+      "family": "llm",
+      "display": "Qwen3 4B Q4_K_M（本地 LLM·新一代）",
+      "sizeBytes": 2497280256,
+      "wired": true,
+      "delegate": "llamacpp",
+      "desc": "llama.cpp 本地意图解析/对话（Ubuntu 环境内 llama-server，OpenAI 兼容端点）；约 2.3GB，更吃内存",
+      "files": [
+        { "path": "Qwen3-4B-Q4_K_M.gguf", "url_primary": "https://hf-mirror.com/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf", "url_fallback": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf", "sha256": "" }
+      ]
+    },
+    {
+      "id": "qwen2.5-3b-instruct-q4_k_m",
+      "family": "llm",
+      "display": "Qwen2.5 3B Instruct Q4_K_M（本地 LLM·均衡首选）",
+      "sizeBytes": 2104932768,
+      "wired": true,
+      "delegate": "llamacpp",
+      "desc": "llama.cpp 本地意图解析/对话（Ubuntu 环境内 llama-server）；约 2.0GB，意图解析/对话够用",
+      "files": [
+        { "path": "qwen2.5-3b-instruct-q4_k_m.gguf", "url_primary": "https://hf-mirror.com/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf", "url_fallback": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf", "sha256": "" }
+      ]
+    },
+    {
+      "id": "moondream2",
+      "family": "vlm",
+      "display": "moondream2（视觉理解·规划中）",
+      "sizeBytes": 0,
+      "wired": false,
+      "delegate": "",
+      "desc": "端侧 VLM（屏幕理解/看图问答）登记占位；选型与接线未做，暂不可下载",
+      "files": []
+    }
+  ]
+}

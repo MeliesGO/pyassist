@@ -1,0 +1,92 @@
+{
+  "contract": "plugin manifest 权限/命名/版本/六面契约（app/src/main/java/com/pyassist/data/PluginCore.kt）；Python 侧插件脚本权限上下文注入（P1）对拍同一份。manifest/权限枚举改动必须同步本文件与 PluginCoreTest。",
+  "constants": {
+    "DB_VERSION": 27,
+    "NAME_SEP": "·",
+    "PLUGIN_ID_RE": "^[a-z0-9][a-z0-9_-]{0,47}$",
+    "VERSION_RE": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+  },
+  "permissions": [
+    "a11y", "notify", "files", "net", "clipboard", "tts", "sound", "popup",
+    "vdb", "remote", "shizuku", "termux", "docker", "services", "triggers", "skills"
+  ],
+  "id_cases": [
+    {"id": "n8n-board", "ok": true},
+    {"id": "a", "ok": true},
+    {"id": "a1", "ok": true},
+    {"id": "my_plugin-2", "ok": true},
+    {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ok": true, "why": "48 位上限"},
+    {"id": "", "ok": false, "why": "空"},
+    {"id": "A", "ok": false, "why": "大写"},
+    {"id": "-lead", "ok": false, "why": "连字符开头"},
+    {"id": "_lead", "ok": false, "why": "下划线开头"},
+    {"id": "has space", "ok": false, "why": "空白"},
+    {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ok": false, "why": "49 位超限"},
+    {"id": "a.b", "ok": false, "why": "点号"},
+    {"id": "中文", "ok": false, "why": "非 ASCII"}
+  ],
+  "version_cases": [
+    {"a": "1.0.0", "b": "1.0.0", "cmp": 0},
+    {"a": "1.0.0", "b": "1.0.1", "cmp": -1},
+    {"a": "1.2.0", "b": "1.1.9", "cmp": 1},
+    {"a": "2.0.0", "b": "10.0.0", "cmp": -1, "why": "数值比较非字符串序"},
+    {"a": "0.0.0", "b": "0.0.1", "cmp": -1},
+    {"a": "1.0.10", "b": "1.0.9", "cmp": 1, "why": "补丁段数值比较"}
+  ],
+  "version_invalid": ["1.0", "1", "v1.0.0", "1.0.0.0", "1.0.-1", "a.b.c", ""],
+  "manifest_valid": {
+    "id": "n8n-board",
+    "name": "n8n 自动化台",
+    "version": "1.0.0",
+    "icon": "🧩",
+    "description": "Docker 直跑的 n8n + 每日备份触发器",
+    "author": "pyassist",
+    "minApp": 27,
+    "permissions": ["docker", "net", "files", "notify"],
+    "services": [{ "file": "services/n8n.json", "kind": "docker" }],
+    "mcp": { "file": "mcp.json" },
+    "webapp": "webapp",
+    "triggers": ["triggers/nightly-backup.json"],
+    "scripts": ["scripts/n8n_backup.py"],
+    "persona": "persona.json",
+    "dataDir": "data"
+  },
+  "manifest_invalid_cases": [
+    {"why": "缺 id", "patch_id": "", "err_contains": "id"},
+    {"why": "缺 name", "patch_name": "", "err_contains": "name"},
+    {"why": "version 形态", "patch_version": "1.0", "err_contains": "version"},
+    {"why": "未知权限", "patch_permissions": ["a11y", "root"], "err_contains": "permissions"},
+    {"why": "minApp 超 DB", "patch_minApp": 99, "err_contains": "minApp"},
+    {"why": "服务 kind 非法", "patch_services_file": "s.json", "patch_services_kind": "k8s", "err_contains": "kind"},
+    {"why": "路径逃逸", "patch_scripts": ["../evil.py"], "err_contains": "相对路径"},
+    {"why": "绝对路径", "patch_scripts": ["/etc/passwd"], "err_contains": "相对路径"}
+  ],
+  "manifest_minimal": {
+    "id": "pure-persona",
+    "name": "纯人格包",
+    "version": "0.1.0"
+  },
+  "prefix_cases": [
+    {"pluginId": "n8n-board", "base": "backup", "qualified": "n8n-board·backup", "other": "other·x", "owned_other": false},
+    {"pluginId": "n8n-board", "base": "x", "qualified": "n8n-board·x", "other": "n8n-board·x", "owned_other": true}
+  ],
+  "mcp_cases": [
+    {"name": "n8n", "url": "http://127.0.0.1:5678/mcp", "ok": true},
+    {"name": "a b", "url": "http://x/", "ok": false, "why": "name 空白"},
+    {"name": "x", "url": "ftp://x/", "ok": false, "why": "非 http(s)"},
+    {"name": "x", "url": "http://", "ok": false, "why": "缺主机"}
+  ],
+  "safe_rel_path": [
+    {"p": "services/n8n.json", "ok": true},
+    {"p": "webapp", "ok": true},
+    {"p": "scripts/a.py", "ok": true},
+    {"p": "/abs", "ok": false},
+    {"p": "../x", "ok": false},
+    {"p": "a/../../b", "ok": false},
+    {"p": "", "ok": false}
+  ],
+  "pack_name": [
+    {"id": "n8n-board", "version": "1.0.0", "name": "n8n-board-1.0.0.pypack"},
+    {"id": "a", "version": "0.0.1", "name": "a-0.0.1.pypack"}
+  ]
+}

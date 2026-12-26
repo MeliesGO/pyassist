@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ===== 基础（Step 6：pip 联网安装） ===== -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- ===== 通知触发器：列出全部已装应用（Android 11+ 包可见性限制） ===== -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+
+    <!-- ===== Step 5：前台服务 + 保活 ===== -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+
+    <!-- ===== Step 7：pyassist API（device.vibrate） ===== -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+
+    <!-- ===== Step 9：定时触发 + 开机重排 ===== -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+
+    <!-- ===== Step 10：事件触发器（NetworkObserver 读网络传输类型） ===== -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+    <!-- 启动锁：框架 BiometricPrompt（BIOMETRIC_WEAK）要求声明 -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+
+    <!-- ===== Step 12：悬浮球（TYPE_APPLICATION_OVERLAY） ===== -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+
+    <!-- ===== Step 13：扩展能力（短信/拨号/定位/写系统设置/闹钟） ===== -->
+    <uses-permission android:name="android.permission.SEND_SMS"/>
+    <!-- Step 27：短信接收触发器（取件码/验证码场景），运行时权限在设置页引导 -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- 地理围栏触发器后台兜底取位（Android 10+ 需在系统设置单独授予「始终允许」） -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <!-- 时间线采集器（App 使用会话统计）：特殊权限，工具页时间线引导去系统页授权 -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.SET_ALARM"/>
+    <!-- 自用特权：读共享存储（Gadgetbridge 健康数据导出目录等），设置页引导授权 -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <!-- ⚠️ 文档外决策：任务清单未列 ACCESS_WIFI_STATE，但 WifiManager.getConnectionInfo()
+         （device.wifi_ssid）要求该权限，普通权限安装即授予，补上 -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+
+    <!-- ===== Step 43：局域网 mDNS 设备发现（NSD）=====
+         CHANGE_WIFI_MULTICAST_STATE：组播锁收发 mDNS 报文；NEARBY_WIFI_DEVICES：API 33+ NSD 强制，
+         neverForLocation 表明不借此推导位置，运行时权限在设备管理页引导 -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation"/>
+
+    <!-- ===== Step 14：蓝牙（BtApi）；旧权限限 ≤API 30，SCAN 声明 neverForLocation 免定位 ===== -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"/>
+
+    <!-- ===== Step 15：语音唤醒（SpeechRecognizer 持续监听 + microphone 类型前台服务） ===== -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+
+    <!-- ===== 日历读写（预见/日程提醒）：读需 READ_CALENDAR，写需 WRITE_CALENDAR（运行时申请） ===== -->
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
+
+    <!-- ===== NFC 标签触发（P2）：贴标签 → 跳板 Activity 投递 nfc_tag 事件；无 NFC 硬件不拦安装 ===== -->
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-feature android:name="android.hardware.nfc" android:required="false"/>
+
+    <!-- Step 15：包可见性——否则 isRecognitionAvailable/queryIntentServices 查不到识别服务（真机验证） -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <!-- 路线 3：Termux 外挂互操作（Android 11+ 包可见性；QUERY_ALL_PACKAGES 已在，这条是文档化最小声明） -->
+        <package android:name="com.termux"/>
+        <!-- Shizuku（完全可选）：检测 Shizuku 应用安装态（文档化最小声明，QUERY_ALL_PACKAGES 已覆盖） -->
+        <package android:name="moe.shizuku.privileged.api"/>
+    </queries>
+    <!-- 路线 3：Termux RUN_COMMAND（dangerous 级，运行时申请；Termux manifest 声明 protectionLevel=dangerous） -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>
+
+    <application
+        android:name=".PyAssistApp"
+        android:extractNativeLibs="true"
+        android:label="PyAssist"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.PyAssist"
+        android:usesCleartextTraffic="true">
+
+        <!-- 主入口（Step 0）；Step 8 加分享接收 + singleTop 使 onNewIntent 能收到运行指令 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- 分享菜单接收（Step 8）：文本 + 图片 -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/*"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+            <!-- 深链跳板（Step 36）：pyassist://run/<id|uuid>?k=v，白名单=「小爱语音调用」开关 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="pyassist"/>
+            </intent-filter>
+        </activity>
+
+        <!-- 小组件配置页（Step 8）：添加小组件时选脚本 -->
+        <activity
+            android:name=".trigger.manual.WidgetConfigActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+
+        <!-- 选中文本入口（P1）：任意 App 选中文字 → 浮动菜单「PyAssist 处理」→ 弹脚本选择，
+             result.text 可回写替换原文；透明浮层，与分享接收同族（MANUAL_SHARE + source=process_text） -->
+        <activity
+            android:name=".trigger.manual.ProcessTextActivity"
+            android:exported="true"
+            android:label="PyAssist 处理"
+            android:theme="@style/Theme.PyAssist.Transparent"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+
+        <!-- NFC 标签跳板（P2）：TAG_DISCOVERED（最通用，兼容非 NDEF 卡）→ 投递 nfc_tag 事件，无 UI 立即 finish -->
+        <activity
+            android:name=".trigger.event.NfcTrampolineActivity"
+            android:exported="true"
+            android:theme="@style/Theme.PyAssist.Transparent"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.nfc.action.TAG_DISCOVERED"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+
+        <!-- 面板 4.0 R4：卡级小组件（单卡快照，点按深链进面板页） -->
+        <receiver android:name=".trigger.manual.PanelCardWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/panel_card_widget_info"/>
+        </receiver>
+        <activity
+            android:name=".trigger.manual.PanelCardWidgetConfigActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+
+        <!-- 小组件（Step 8） -->
+        <receiver android:name=".trigger.manual.ScriptWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/script_widget_info"/>
+        </receiver>
+
+        <!-- 收藏夹列表小组件（Step 46）：滚动展示收藏脚本，点行运行 -->
+        <receiver android:name=".trigger.manual.ScriptListWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/script_list_widget_info"/>
+        </receiver>
+        <service android:name=".trigger.manual.ScriptListWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
+
+        <!-- 面板列表小组件（面板2.0 P3）：逐行展示面板，点行直达面板页 -->
+        <receiver android:name=".trigger.manual.PanelListWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/panel_widget_info"/>
+        </receiver>
+
+        <!-- 快速设置磁贴槽位 1（Step 8 原磁贴，组件名不变） -->
+        <service android:name=".trigger.manual.ScriptTileService"
+            android:label="PyAssist 脚本"
+            android:icon="@android:drawable/ic_media_play"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <!-- 快速设置磁贴槽位 2/3（Step 45）：绑定管理在「设置 → 快捷入口」 -->
+        <service android:name=".trigger.manual.ScriptTileService2"
+            android:label="PyAssist 脚本 2"
+            android:icon="@android:drawable/ic_media_play"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <service android:name=".trigger.manual.ScriptTileService3"
+            android:label="PyAssist 脚本 3"
+            android:icon="@android:drawable/ic_media_play"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <!-- 定时触发：闹钟接收器（Step 9） -->
+        <receiver android:name=".trigger.schedule.AlarmReceiver" android:exported="false"/>
+        <!-- 开机重注册（Step 9） -->
+        <receiver android:name=".trigger.BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+
+        <!-- 系统事件（Step 10）：电源连接/断开，声明照 Part 1.4 -->
+        <receiver android:name=".trigger.event.PowerReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED"/>
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/>
+            </intent-filter>
+        </receiver>
+        <!-- 系统事件（Step 10）：耳机插入（Part 1.4 未列出，按 Step 10 施工要点静态注册） -->
+        <receiver android:name=".trigger.event.HeadsetReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.HEADSET_PLUG"/>
+            </intent-filter>
+        </receiver>
+        <!-- 蓝牙设备连接/断开（蓝牙耳机监听走 ACL 广播，有线耳机的 HEADSET_PLUG 不覆盖） -->
+        <receiver android:name=".trigger.event.BluetoothReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED"/>
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED"/>
+            </intent-filter>
+        </receiver>
+        <!-- 短信接收（Step 27）：BROADCAST_SMS 权限防伪造，RECEIVE_SMS 运行时权限设置页引导 -->
+        <receiver android:name=".trigger.event.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
+            </intent-filter>
+        </receiver>
+
+        <!-- 系统杂项事件（A 组）：解锁/铃声切换无 data，包名类广播需 scheme="package"，分两个 filter -->
+        <receiver android:name=".trigger.event.SystemEventReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.USER_PRESENT"/>
+                <action android:name="android.media.RINGER_MODE_CHANGED"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED"/>
+                <action android:name="android.intent.action.PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.PACKAGE_REMOVED"/>
+                <data android:scheme="package"/>
+            </intent-filter>
+        </receiver>
+
+        <!-- 通知监听（Step 11），声明照 Part 1.4 -->
+        <service android:name=".trigger.notify.NotifyListenerService"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+
+        <!-- 通知内联回复/动作操作面（主进程 Messenger；:py 桥经它触达监听实例；不导出） -->
+        <service android:name=".trigger.notify.NotifyOpsService" android:exported="false"/>
+
+        <!-- 执行操作面（B1：agent stop_execution 桥；主进程 Messenger 触达主进程 ExecutionBus；不导出） -->
+        <service android:name=".engine.ExecutionOpsService" android:exported="false"/>
+
+        <!-- 任务队列操作面（B3：agent job_enqueue/job_cancel/job_list 桥；主进程 Messenger 触达主进程 JobQueue；不导出） -->
+        <service android:name=".engine.JobOpsService" android:exported="false"/>
+
+        <!-- MCP 托管操作面（agent mcp_install/mcp_remove 链路；主进程 Messenger 触达 UbuntuMcpProxy 单例；不导出） -->
+        <service android:name=".webide.McpOpsService" android:exported="false"/>
+
+        <!-- 悬浮球（Step 12）：主进程 WindowManager 悬浮 View -->
+        <service android:name=".trigger.manual.FloatingBubbleService" android:exported="false"/>
+
+        <!-- 无障碍（Step 12），声明照 Part 1.4；
+             ⚠️ 偏离文档：补 android:process=":py"。桥接对象 PyAssistBridge 由 :py 进程的
+             PythonService 创建，AccessibilityApi 靠 companion instance 单例直连服务，
+             单例只在同进程可见，故无障碍服务必须与桥同进程，否则脚本永远读到"未授权"。 -->
+        <service android:name=".api.accessibility.PyAccessibilityService"
+            android:process=":py"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config"/>
+        </service>
+
+        <!-- Python 执行服务：独立进程（Step 4 创建，Step 5 转前台服务） -->
+        <service
+            android:name=".engine.PythonService"
+            android:process=":py"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="python_script_execution"/>
+        </service>
+
+        <!-- Step 15：语音唤醒前台服务（主进程，SpeechRecognizer 持续监听唤醒词） -->
+        <service
+            android:name=".trigger.voice.VoiceWakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"/>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- 工作区 DocumentsProvider（产物归工作区 P2）：系统文件选择器以「PyAssist 工作区」卷浏览/编辑工作区 -->
+        <provider
+            android:name=".data.WorkspaceDocumentsProvider"
+            android:authorities="com.pyassist.workspace.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER"/>
+            </intent-filter>
+        </provider>
+
+        <!-- Shizuku（完全可选，改进方向 8）：从 Shizuku 服务接收 binder 的官方通道。
+             声明照官方文档最小化：exported=true（服务以 adb 身份触达）+ permission 限 Shell
+             持有（普通应用无法读写）+ multiprocess=false（服务只在进程启动时记 uid）；
+             :py 进程经 ShizukuBridge.initProcess 内建多进程支持取 binder。 -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+</manifest>

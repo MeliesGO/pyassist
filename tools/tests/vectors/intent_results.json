@@ -1,0 +1,124 @@
+[
+  {
+    "name": "规范 run_script 全字段",
+    "raw": "{\"intent\":\"run_script\",\"kind\":\"script\",\"script_id\":3,\"workflow_id\":null,\"script_name\":\"签到\",\"parameters\":{\"x\":\"1\"},\"response_text\":\"好的\"}",
+    "expect": {
+      "intent": "run_script",
+      "kind": "script",
+      "script_id": 3,
+      "script_name": "签到",
+      "parameters": {
+        "x": "1"
+      },
+      "response_text": "好的"
+    }
+  },
+  {
+    "name": "webapp 请求路由 agent（task 透传）",
+    "raw": "{\"intent\":\"agent\",\"kind\":\"script\",\"script_id\":null,\"workflow_id\":null,\"script_name\":\"\",\"parameters\":{\"task\":\"帮我写一个3d待办清单的web app\"},\"response_text\":\"好的，我来做这个网页应用\"}",
+    "expect": {
+      "intent": "agent",
+      "parameters": {
+        "task": "帮我写一个3d待办清单的web app"
+      },
+      "response_text": "好的，我来做这个网页应用"
+    }
+  },
+  {
+    "name": "非法 intent 降级 unknown",
+    "raw": "{\"intent\":\"fly_to_moon\",\"response_text\":\"不会\"}",
+    "expect": {
+      "intent": "unknown",
+      "response_text": "不会"
+    }
+  },
+  {
+    "name": "缺 intent 降级 unknown",
+    "raw": "{\"response_text\":\"嗯\"}",
+    "expect": {
+      "intent": "unknown"
+    }
+  },
+  {
+    "name": "非法 kind 归一为 script",
+    "raw": "{\"intent\":\"run_script\",\"kind\":\"banana\",\"script_id\":1,\"response_text\":\"好\"}",
+    "expect": {
+      "intent": "run_script",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "parameters 非 dict 归一为 {}",
+    "raw": "{\"intent\":\"run_script\",\"script_id\":1,\"parameters\":\"oops\",\"response_text\":\"好\"}",
+    "expect": {
+      "intent": "run_script",
+      "parameters": {}
+    }
+  },
+  {
+    "name": "response_text 空串兜底 好的",
+    "raw": "{\"intent\":\"stop\",\"response_text\":\"  \"}",
+    "expect": {
+      "intent": "stop",
+      "response_text": "好的"
+    }
+  },
+  {
+    "name": "markdown 围栏 + 首尾废话",
+    "raw": "好的，这就为您解析：```json\n{\"intent\":\"query_status\",\"response_text\":\"现在下午三点\"}\n```\n以上。",
+    "expect": {
+      "intent": "query_status",
+      "response_text": "现在下午三点"
+    }
+  },
+  {
+    "name": "字符串值内裸换行（修复阶梯第二级）",
+    "raw": "{\"intent\":\"unknown\",\"response_text\":\"第一行\n第二行\"}",
+    "expect": {
+      "intent": "unknown",
+      "response_text": "第一行\n第二行"
+    }
+  },
+  {
+    "name": "尾逗号修复",
+    "raw": "{\"intent\":\"stop\",\"response_text\":\"停了\",}",
+    "expect": {
+      "intent": "stop",
+      "response_text": "停了"
+    }
+  },
+  {
+    "name": "multi 两个子意图归一化",
+    "raw": "{\"intent\":\"multi\",\"parameters\":{\"actions\":[{\"intent\":\"run_script\",\"script_id\":3,\"response_text\":\"跑\"},{\"intent\":\"stop\",\"response_text\":\"停\"}]},\"response_text\":\"两件事\"}",
+    "expect": {
+      "intent": "multi",
+      "response_text": "两件事",
+      "actions_intents": [
+        "run_script",
+        "stop"
+      ]
+    }
+  },
+  {
+    "name": "multi 禁嵌套 multi（剥除后为空降级 unknown）",
+    "raw": "{\"intent\":\"multi\",\"parameters\":{\"actions\":[{\"intent\":\"multi\",\"parameters\":{},\"response_text\":\"x\"}]},\"response_text\":\"嵌套\"}",
+    "expect": {
+      "intent": "unknown"
+    }
+  },
+  {
+    "name": "multi actions 非 list 降级 unknown",
+    "raw": "{\"intent\":\"multi\",\"parameters\":{\"actions\":\"nope\"},\"response_text\":\"x\"}",
+    "expect": {
+      "intent": "unknown"
+    }
+  },
+  {
+    "name": "multi 超过 4 个子意图截断",
+    "raw": "{\"intent\":\"multi\",\"parameters\":{\"actions\":[{\"intent\":\"stop\",\"response_text\":\"1\"},{\"intent\":\"stop\",\"response_text\":\"2\"},{\"intent\":\"stop\",\"response_text\":\"3\"},{\"intent\":\"stop\",\"response_text\":\"4\"},{\"intent\":\"stop\",\"response_text\":\"5\"}]},\"response_text\":\"五件事\"}",
+    "expect": {
+      "intent": "multi",
+      "actions_count": 4
+    }
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "comment": "internal: 通道输出归属契约（评审 A1，2026-09-21：单槽 → 按任务上下文）。Python 侧 pyext/taskctx.py 把 runner.run_internal 的 log_id 登记为任务上下文（执行线程 TLS）；assistant._run_agent_maybe_bg 与 agent 委派子代理线程（agent-task/agent-delegate）入口 bind_thread 透传，并经注入桥向 Kotlin engine/TaskAttribution 注册「线程 → logId」。PythonExecutor.outputCallback 按 resolve 优先级路由（执行线程 ThreadLocal > 任务线程注册表 > 丢弃）。__PA__ 事件在任务上下文中附 log 归属字段（assistant._emit / agent._emit_ui；无上下文不附，旧形状不变），消费端 VoiceCommandDispatcher 按 event_guard 规则过滤（归属二道防线）。无任务上下文的传统脚本输出行为不变。双端共享：Python test_output_attribution.py 校验传播/发射形状 + Kotlin 源码对拍，Kotlin OutputAttributionTest 同文件驱动路由断言。",
+  "resolve": [
+    {"name": "executor_threadlocal_wins", "executor_log_id": 101, "task_thread_log_id": 202, "expect": 101,
+     "why": "print 与脚本/执行同线程时 ThreadLocal 权威（含 PyBus withAttribution 临时切换）"},
+    {"name": "task_thread_fallback", "executor_log_id": null, "task_thread_log_id": 202, "expect": 202,
+     "why": "agent-task/agent-delegate 守护线程无 ThreadLocal，走 taskctx 注册的线程表"},
+    {"name": "unattributed_dropped", "executor_log_id": null, "task_thread_log_id": null, "expect": -1,
+     "why": "无任务上下文的非执行线程输出按既有语义丢弃（NO_LOG=-1），不破行协议"}
+  ],
+  "event_guard": [
+    {"name": "own_task_event_accepted", "event": {"type": "say", "content": "答复", "log": 101}, "expected_log_id": 101, "expect_accept": true},
+    {"name": "foreign_task_event_dropped", "event": {"type": "stream", "content": "别的任务的流式", "log": 202}, "expected_log_id": 101, "expect_accept": false},
+    {"name": "legacy_event_without_log_accepted", "event": {"type": "say", "content": "旧发射端无 log 字段"}, "expected_log_id": 101, "expect_accept": true},
+    {"name": "no_expected_log_accepts_all", "event": {"type": "action", "action": "run_script", "script_id": 3, "log": 202}, "expected_log_id": 0, "expect_accept": true,
+     "why": "expected_log_id=0 = 调用方不做归属检查（本地生成动作行，如确认门裁决重放）"}
+  ],
+  "propagation_rules": [
+    "runner.run_script 与 run_internal 入口统一 _prepare_task → taskctx.set(log_id, outbox, extras)，finally taskctx.clear()（并发任务上下文隔离；不再写 PYASSIST_OUTBOX 进程 env，_bridge 任务上下文优先、旧 env 只读兜底）",
+    "assistant._run_agent_maybe_bg 主线程捕获 taskctx.get()，内层 agent-run 守护线程（agent.run 实际执行线程）入口 bind_thread(log_id)、出口 unbind_thread()；外层 agent-task 线程只做 join/超时收尾不登记",
+    "agent._ti_delegate 捕获父线程 taskctx.get()，agent-delegate 子代理线程入口 bind_thread(parent_log)、出口 unbind_thread()",
+    "assistant._emit 与 agent._emit_ui 在任务上下文中给 __PA__ 事件附 log 字段；无上下文不附（line_protocol 向量形状不变）",
+    "taskctx.bind_thread 经注入桥调 Kotlin TaskAttribution.bindThread（Python→Kotlin；host 无桥只落 TLS）；unbind_thread 对称注销"
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {"q": "每30分钟提醒我喝水", "expect_trigger": "cron", "expect_cron": "*/30 * * * *"},
+  {"q": "每天早上8点播报今日天气", "expect_trigger": "cron", "expect_cron": "0 8 * * *"},
+  {"q": "每2小时汇报一次电量", "expect_trigger": "cron", "expect_cron": "0 */2 * * *"},
+  {"q": "工作日每天下午6点提醒我下班打卡", "expect_trigger": "cron"},
+  {"q": "查询当前公网 IP 并通知显示", "expect_trigger": "none"},
+  {"q": "用 pyfiglet 把 PYASSIST 生成艺术字并发系统通知", "expect_trigger": "none"},
+  {"q": "用 dstore 记录取件码，每次运行让我输入新取件码并保存历史", "expect_trigger": "none"},
+  {"q": "读取剪贴板内容，如果是网址就用通知展示出来", "expect_trigger": "none"},
+  {"q": "生成一个随机笑话并语音播报", "expect_trigger": "none"},
+  {"q": "每周一到周五上午9点发送一条打卡提醒通知", "expect_trigger": "cron", "expect_cron": "0 9 * * 1-5"}
+]

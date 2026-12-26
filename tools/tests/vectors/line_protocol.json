@@ -1,0 +1,29 @@
+{
+  "comment": "__PA__ 行协议事件契约（agent 思维链双端）。发射端 pyext/agent.py _emit_ui 与 pyext/assistant.py _emit；持久化解析端 engine/AgentEventParser，实时上屏端 VoiceCommandDispatcher→AiChatViewModel。双端共享：Python test_line_protocol.py 校验发射形状并做 Kotlin 源码对拍，Kotlin LineProtocolVectorTest 同文件驱动解析断言。改动事件 schema 必须同步本文件与两侧用例（docs/核心链路加固方案.md）。2026-09-19 P5：plan 事件解析端改读 steps 数组（此前误读 text 恒空）、thought/say 持久化上限放宽（300/500→500/4000）、delegate 子代理来源标记双端消费（前缀「[子代理] 」/「子代理·」）。2026-09-21 A1：任务上下文中发射端给事件另附可选 log 归属字段（无上下文不出现，故本文件 emit 形状不变），internal: 并发分流与消费端过滤契约见 vectors/output_attribution.json。",
+  "events": [
+    {"name": "plan", "emit": {"type": "step", "kind": "plan", "steps": [
+        {"text": "抓取页面", "status": "done"},
+        {"text": "提取正文", "status": "in_progress"},
+        {"text": "生成摘要", "status": "pending"}]},
+     "expect_kind": "plan", "expect_brief": "✓ 抓取页面\n→ 提取正文\n○ 生成摘要"},
+    {"name": "thought", "emit": {"type": "step", "kind": "thought", "text": "先查事实再动手"},
+     "expect_kind": "thought", "expect_brief": "先查事实再动手"},
+    {"name": "thought_delegate", "emit": {"type": "step", "kind": "thought", "text": "子代理思考", "delegate": true},
+     "expect_kind": "thought", "expect_brief": "[子代理] 子代理思考"},
+    {"name": "tool", "emit": {"type": "step", "kind": "tool", "id": 3, "name": "run_script", "label": "执行脚本"},
+     "expect_kind": "tool_call", "expect_name": "run_script", "expect_brief": "执行脚本"},
+    {"name": "tool_done", "emit": {"type": "step", "kind": "tool_done", "id": 3, "name": "run_script", "ok": false, "brief": "✗ 执行脚本: 参数缺"},
+     "expect_kind": "tool_done", "expect_name": "run_script", "expect_ok": 0, "expect_brief": "✗ 执行脚本: 参数缺"},
+    {"name": "tool_done_delegate", "emit": {"type": "step", "kind": "tool_done", "id": 4, "name": "think", "ok": true, "brief": "✓ 整理思路", "delegate": true},
+     "expect_kind": "tool_done", "expect_name": "think", "expect_ok": 1, "expect_brief": "[子代理] ✓ 整理思路"},
+    {"name": "stage", "emit": {"type": "stage", "name": "思考中"},
+     "expect_kind": "stage", "expect_name": "思考中"},
+    {"name": "say", "emit": {"type": "say", "content": "最终答复"},
+     "expect_kind": "say", "expect_brief": "最终答复"},
+    {"name": "stream_skip", "emit": {"type": "stream", "content": "流式中间帧"},
+     "expect_kind": null},
+    {"name": "plain_line_skip", "raw": "普通输出一行",
+     "expect_kind": null}
+  ],
+  "status_marks": {"done": "✓", "in_progress": "→", "pending": "○", "delegate_prefix": "[子代理] "}
+}

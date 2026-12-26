@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 列表小组件标题左侧的渐变点缀条 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#6E8AFF"
+        android:endColor="#9D6EFF"
+        android:type="linear" />
+    <corners android:radius="2dp" />
+    <size android:width="3dp" android:height="18dp" />
+</shape>

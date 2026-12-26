@@ -1,0 +1,22 @@
+{
+  "comment": "通知事件 extras 契约（NotifyListenerService 到达通道 fireExtras → 脚本 intent_extra()）。键名与 replyIndex 判定双端共享：Kotlin 侧 NotifyActions.firstReplyIndex 产，Python 侧脚本/pyassist.notify_ops 消费。改动必须同步本文件与两侧用例（docs/核心链路加固方案.md）。移除通道不含 key/replyIndex。2026-09：动作来源扩容为主 actions 数组 + wearable 扩展数组（微信/QQ 回复入口挂在 wearable 扩展），判定用例为双数组形态（main/wearable），索引连续（主在前续后）。",
+  "extras_keys": {
+    "trigger": "trigger",
+    "package": "package",
+    "title": "title",
+    "text": "text",
+    "postTime": "postTime",
+    "removed": "removed",
+    "key": "key",
+    "replyIndex": "replyIndex"
+  },
+  "reply_index_cases": [
+    {"name": "无动作", "main": [], "wearable": [], "expect": -1},
+    {"name": "主数组首动作即回复", "main": [true], "wearable": [], "expect": 0},
+    {"name": "主数组按钮在前回复在后", "main": [false, true], "wearable": [], "expect": 1},
+    {"name": "全按钮无回复", "main": [false, false], "wearable": [], "expect": -1},
+    {"name": "主数组无回复、wearable 有回复（微信/QQ 实测形态）", "main": [], "wearable": [true], "expect": 0},
+    {"name": "主数组按钮、wearable 按钮+回复续后", "main": [false, false], "wearable": [false, true], "expect": 3},
+    {"name": "多回复取第一个（跨数组主数组优先）", "main": [false, true], "wearable": [true], "expect": 1}
+  ]
+}

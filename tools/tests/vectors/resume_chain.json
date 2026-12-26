@@ -1,0 +1,32 @@
+{
+  "protocol": "checkpoint-resume",
+  "doc": "长任务 checkpoint/续跑协议（docs/核心链路加固方案.md）：脚本 pyassist.checkpoint(state) 落盘 → TIMEOUT 且有 checkpoint 且非手动停且段未超限 → 同脚本同触发源自动续跑",
+  "checkpoint_dir": "checkpoints",
+  "checkpoint_dir_env": "PYASSIST_CHECKPOINT_DIR",
+  "checkpoint_file_pattern": "<scriptId>.json",
+  "extras_keys": {
+    "resume": "resume",
+    "resume_seg": "resume_seg",
+    "resume_chain": "resume_chain",
+    "script_id": "__script_id"
+  },
+  "resume_flag_value": "1",
+  "max_segments": 20,
+  "resume_trigger_status": "TIMEOUT",
+  "no_resume_statuses": ["SUCCESS", "FAILED", "KILLED", "RUNNING"],
+  "done_signals": ["checkpoint_done()", "checkpoint(None)", "SUCCESS 终态自动清除"],
+  "log_columns": ["chainId", "resumeSeg"],
+  "agent_resume": {
+    "doc": "agent 任务（internal:assistant 哨兵，scriptId≤0）断点续跑：pyext/agentckpt.py 在无头任务段运行期维护续跑包（update_plan 实时刷新，assistant 收尾删除=done 语义）；TIMEOUT 强杀残留 → ExecutionBus 按链 id 查包换段重发（同 extras+续跑三键、同显示名/超时时限）；续跑段 agent.run 注入「从断点继续」系统消息并恢复计划锚",
+    "module": "pyext/agentckpt.py",
+    "channel": "internal:assistant",
+    "file_pattern": "agent_<chainId>.json",
+    "file_prefix": "agent_",
+    "chain_id_first_segment": "首段 logId 的字符串（段间 logId 变、链 id 不变，文件名钉链 id）",
+    "scope": "仅无头任务建档（extras trigger 存在且 ≠ voice）；交互语音/聊天通道不写包不续跑",
+    "payload_keys": ["task", "extras", "plan", "progress", "seg", "updated_at"],
+    "extras_whitelist": ["voice_config", "skill_template", "skill_name", "trigger", "auto_allow", "chat_post", "chat_silent", "persona_name", "persona_prompt"],
+    "write_points": ["agent.run 入口 begin() 建档", "update_plan 调用 on_plan() 刷新"],
+    "done_signals": ["assistant._work finally 清除（正常/异常收尾）", "SUCCESS 终态 Kotlin 兜底清除"]
+  }
+}

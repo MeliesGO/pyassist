@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Step 12：无障碍服务配置，照施工文档 Step 12 施工要点 1；G2 视觉操作加 canTakeScreenshot（API 30+ 截屏前提） -->
+<!-- 「教一遍就会」录制器：事件类型追加点击/长按/文本变化/滚动（整形归 accessibility/RecordingController，非录制中零开销） -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewClicked|typeViewLongClicked|typeViewTextChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="true"
+    android:canPerformGestures="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/accessibility_desc"/>

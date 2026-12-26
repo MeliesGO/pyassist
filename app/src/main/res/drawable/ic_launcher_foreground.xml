@@ -1,0 +1,68 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- 启动图标前景（E3「原子环 P」）：P 主体 + 斜置轨道环 + 卫星节点；
+         外层 group 把内容收缩进 108dp 画布中心 72dp 安全区（缩放 0.907 + 平移补偿） -->
+    <group
+        android:translateX="25.4" android:translateY="44"
+        android:scaleX="0.907" android:scaleY="0.907">
+
+        <!-- 轨道环（后层，斜置椭圆） -->
+        <group android:rotation="-18" android:pivotX="512" android:pivotY="512">
+            <path
+                android:pathData="M144,512 A368,122 0 1,1 880,512 A368,122 0 1,1 144,512 Z"
+                android:strokeWidth="30"
+                android:fillColor="#00000000">
+                <aapt:attr name="android:strokeColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="0" android:startY="0"
+                        android:endX="1024" android:endY="0">
+                        <item android:offset="0" android:color="#408DA0FF"/>
+                        <item android:offset="0.5" android:color="#D98DA0FF"/>
+                        <item android:offset="1" android:color="#409D6EFF"/>
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+
+        <!-- P 主体（前层，居中平移 -39） -->
+        <group android:translateX="-39">
+            <path
+                android:pathData="M410,786 L410,246 L545,246 C648,246 692,308 692,388 C692,468 648,530 545,530 L410,530"
+                android:strokeWidth="112"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:fillColor="#00000000">
+                <aapt:attr name="android:strokeColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="0" android:startY="0"
+                        android:endX="1024" android:endY="1024">
+                        <item android:offset="0" android:color="#FF6E8AFF"/>
+                        <item android:offset="1" android:color="#FF9D6EFF"/>
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+
+        <!-- 轨道右端卫星节点（最前层，深色描边断层） -->
+        <path
+            android:pathData="M822,398 A42,42 0 1,1 906,398 A42,42 0 1,1 822,398 Z"
+            android:strokeColor="#FF0E1120"
+            android:strokeWidth="14">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0" android:startY="0"
+                    android:endX="1024" android:endY="1024">
+                    <item android:offset="0" android:color="#FF6E8AFF"/>
+                    <item android:offset="1" android:color="#FF9D6EFF"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

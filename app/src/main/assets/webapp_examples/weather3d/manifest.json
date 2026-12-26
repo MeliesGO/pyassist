@@ -1,0 +1,9 @@
+{
+  "name": "3D 天气",
+  "icon": "🌦",
+  "entry": "index.js",
+  "compat": "htm",
+  "deps": { "three": "0.180.0" },
+  "pip_deps": [],
+  "permissions": ["run_script", "state", "toast"]
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PyAssist" parent="android:Theme.Material.NoActionBar"/>
+
+    <!-- 透明跳板/浮层 Activity（PROCESS_TEXT 选中文本弹层、NFC 跳板）：透出下层 App 界面 -->
+    <style name="Theme.PyAssist.Transparent" parent="Theme.PyAssist">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

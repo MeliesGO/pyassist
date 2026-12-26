@@ -1,0 +1,265 @@
+{
+  "comment": "执行域 IPC 契约向量（contracts/ipc_execution.v1.json 双端消费）：valid 必须通过并 round-trip，invalid 必须被 Kotlin IpcEnvelope.parse 与 Python pyassist.ipc.parse_envelope 同拒。改动 schema 必须同步契约文件与两侧用例。",
+  "valid": [
+    {
+      "name": "execution.start 基本形态",
+      "envelope": {
+        "v": 1,
+        "id": "msg-1",
+        "correlationId": "exec-1001",
+        "type": "execution.start",
+        "ts": 1766000000000,
+        "payload": {
+          "logId": 1001,
+          "scriptId": 42,
+          "scriptPath": "/ws/scripts/demo.py",
+          "scriptName": "demo.py",
+          "extrasJson": "{\"trigger\":\"manual\"}"
+        }
+      },
+      "expect_type": "execution.start",
+      "expect_correlation_id": "exec-1001"
+    },
+    {
+      "name": "execution.start 带可选 timeoutMs",
+      "envelope": {
+        "v": 1,
+        "id": "msg-2",
+        "correlationId": "exec-1002",
+        "type": "execution.start",
+        "ts": 1766000000100,
+        "payload": {
+          "logId": 1002,
+          "scriptId": 7,
+          "scriptPath": "internal:assistant",
+          "scriptName": "AI 助手",
+          "extrasJson": "{}",
+          "timeoutMs": 1800000
+        }
+      },
+      "expect_type": "execution.start",
+      "expect_correlation_id": "exec-1002"
+    },
+    {
+      "name": "execution.cancel 带原因",
+      "envelope": {
+        "v": 1,
+        "id": "msg-3",
+        "correlationId": "exec-1001",
+        "type": "execution.cancel",
+        "ts": 1766000001000,
+        "payload": {"logId": 1001, "reason": "用户停止"}
+      },
+      "expect_type": "execution.cancel",
+      "expect_correlation_id": "exec-1001"
+    },
+    {
+      "name": "execution.output stdout 带 seq",
+      "envelope": {
+        "v": 1,
+        "id": "msg-4",
+        "correlationId": "exec-1001",
+        "type": "execution.output",
+        "ts": 1766000001100,
+        "payload": {"logId": 1001, "stream": "stdout", "text": "hello\n", "seq": 1}
+      },
+      "expect_type": "execution.output",
+      "expect_correlation_id": "exec-1001"
+    },
+    {
+      "name": "execution.output system 空文本",
+      "envelope": {
+        "v": 1,
+        "id": "msg-5",
+        "correlationId": "exec-1002",
+        "type": "execution.output",
+        "ts": 1766000001200,
+        "payload": {"logId": 1002, "stream": "system", "text": ""}
+      },
+      "expect_type": "execution.output",
+      "expect_correlation_id": "exec-1002"
+    },
+    {
+      "name": "execution.status 成功终态",
+      "envelope": {
+        "v": 1,
+        "id": "msg-6",
+        "correlationId": "exec-1001",
+        "type": "execution.status",
+        "ts": 1766000001234,
+        "payload": {
+          "logId": 1001,
+          "status": "SUCCESS",
+          "ok": true,
+          "finishedAt": 1766000001234
+        }
+      },
+      "expect_type": "execution.status",
+      "expect_correlation_id": "exec-1001"
+    },
+    {
+      "name": "execution.status 取消终态",
+      "envelope": {
+        "v": 1,
+        "id": "msg-7",
+        "correlationId": "exec-1001",
+        "type": "execution.status",
+        "ts": 1766000002000,
+        "payload": {"logId": 1001, "status": "CANCELED", "error": "取消"}
+      },
+      "expect_type": "execution.status",
+      "expect_correlation_id": "exec-1001"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "版本不符",
+      "reason": "version",
+      "envelope": {
+        "v": 2,
+        "id": "bad-1",
+        "correlationId": "exec-1",
+        "type": "execution.cancel",
+        "ts": 1,
+        "payload": {"logId": 1}
+      }
+    },
+    {
+      "name": "缺少 correlationId",
+      "reason": "required envelope field",
+      "envelope": {
+        "v": 1,
+        "id": "bad-2",
+        "type": "execution.cancel",
+        "ts": 1,
+        "payload": {"logId": 1}
+      }
+    },
+    {
+      "name": "空 id",
+      "reason": "blank id",
+      "envelope": {
+        "v": 1,
+        "id": "   ",
+        "correlationId": "exec-1",
+        "type": "execution.cancel",
+        "ts": 1,
+        "payload": {"logId": 1}
+      }
+    },
+    {
+      "name": "未知消息类型",
+      "reason": "unknown type",
+      "envelope": {
+        "v": 1,
+        "id": "bad-4",
+        "correlationId": "exec-1",
+        "type": "execution.pause",
+        "ts": 1,
+        "payload": {"logId": 1}
+      }
+    },
+    {
+      "name": "payload 非对象",
+      "reason": "payload object",
+      "envelope": {
+        "v": 1,
+        "id": "bad-5",
+        "correlationId": "exec-1",
+        "type": "execution.cancel",
+        "ts": 1,
+        "payload": "oops"
+      }
+    },
+    {
+      "name": "ts 为字符串",
+      "reason": "ts int",
+      "envelope": {
+        "v": 1,
+        "id": "bad-6",
+        "correlationId": "exec-1",
+        "type": "execution.cancel",
+        "ts": "now",
+        "payload": {"logId": 1}
+      }
+    },
+    {
+      "name": "start 缺必填字段 scriptPath",
+      "reason": "missing required payload field",
+      "envelope": {
+        "v": 1,
+        "id": "bad-7",
+        "correlationId": "exec-1",
+        "type": "execution.start",
+        "ts": 1,
+        "payload": {"logId": 1, "scriptId": 2, "scriptName": "x", "extrasJson": "{}"}
+      }
+    },
+    {
+      "name": "start logId 类型错（字符串）",
+      "reason": "payload int type",
+      "envelope": {
+        "v": 1,
+        "id": "bad-8",
+        "correlationId": "exec-1",
+        "type": "execution.start",
+        "ts": 1,
+        "payload": {
+          "logId": "1",
+          "scriptId": 2,
+          "scriptPath": "a.py",
+          "scriptName": "a",
+          "extrasJson": "{}"
+        }
+      }
+    },
+    {
+      "name": "cancel logId 为 bool（Python bool 是 int 子类，必须拒绝）",
+      "reason": "bool is not int",
+      "envelope": {
+        "v": 1,
+        "id": "bad-9",
+        "correlationId": "exec-1",
+        "type": "execution.cancel",
+        "ts": 1,
+        "payload": {"logId": true}
+      }
+    },
+    {
+      "name": "output 未知 stream",
+      "reason": "stream domain",
+      "envelope": {
+        "v": 1,
+        "id": "bad-10",
+        "correlationId": "exec-1",
+        "type": "execution.output",
+        "ts": 1,
+        "payload": {"logId": 1, "stream": "debug", "text": "x"}
+      }
+    },
+    {
+      "name": "status 未知 status",
+      "reason": "status domain",
+      "envelope": {
+        "v": 1,
+        "id": "bad-11",
+        "correlationId": "exec-1",
+        "type": "execution.status",
+        "ts": 1,
+        "payload": {"logId": 1, "status": "DONE"}
+      }
+    },
+    {
+      "name": "status ok 类型错（字符串）",
+      "reason": "payload bool type",
+      "envelope": {
+        "v": 1,
+        "id": "bad-12",
+        "correlationId": "exec-1",
+        "type": "execution.status",
+        "ts": 1,
+        "payload": {"logId": 1, "status": "SUCCESS", "ok": "yes"}
+      }
+    }
+  ]
+}

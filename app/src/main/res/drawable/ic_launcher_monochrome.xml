@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- 启动图标单色层（API 33+ 主题图标，系统统一着色）：与前景同几何的纯剪影 -->
+    <group
+        android:translateX="25.4" android:translateY="44"
+        android:scaleX="0.907" android:scaleY="0.907">
+        <group android:rotation="-18" android:pivotX="512" android:pivotY="512">
+            <path
+                android:pathData="M144,512 A368,122 0 1,1 880,512 A368,122 0 1,1 144,512 Z"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="30"
+                android:fillColor="#00000000"/>
+        </group>
+        <group android:translateX="-39">
+            <path
+                android:pathData="M410,786 L410,246 L545,246 C648,246 692,308 692,388 C692,468 648,530 545,530 L410,530"
+                android:strokeColor="#FF000000"
+                android:strokeWidth="112"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:fillColor="#00000000"/>
+        </group>
+        <path
+            android:pathData="M822,398 A42,42 0 1,1 906,398 A42,42 0 1,1 822,398 Z"
+            android:fillColor="#FF000000"/>
+    </group>
+</vector>

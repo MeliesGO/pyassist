@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 脚本小组件描述：2x1 起，点击运行绑定脚本；添加时弹 WidgetConfigActivity 选脚本；
+     Step 45 起可横竖拉伸（宽尺寸下标题/上次运行有更多空间） -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:initialLayout="@layout/widget_script"
+    android:configure="com.pyassist.trigger.manual.WidgetConfigActivity"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:resizeMode="horizontal|vertical" />

@@ -1,0 +1,37 @@
+{
+  "name": "智能家居示例", "icon": "🏠", "columns": 2,
+  "sections": [
+    { "title": "灯光", "cards": [
+        { "type": "toggle", "id": "light_desk", "label": "台灯", "icon": "💡",
+          "script": "light.py", "fixed": {"action": "toggle"}, "binding": "value", "stateKey": "light_desk" },
+        { "type": "slider", "id": "light_bright", "label": "亮度", "icon": "🌞",
+          "script": "light.py", "fixed": {"action": "brightness"}, "binding": "value",
+          "min": 10, "max": 100, "step": 5, "unit": "%", "stateKey": "light_bright" },
+        { "type": "segmented", "id": "light_mode", "label": "色温", "icon": "🎨",
+          "script": "light.py", "fixed": {"action": "mode"}, "binding": "value",
+          "options": ["冷白", "自然", "暖黄"], "stateKey": "light_mode" }
+    ]},
+    { "title": "场景", "cards": [
+        { "type": "action", "id": "spk_hello", "label": "语音问好", "icon": "🔊",
+          "script": "speaker.py", "fixed": {"text": "欢迎回家"} },
+        { "type": "scene", "id": "scene_home", "label": "回家模式", "icon": "🏡",
+          "steps": [
+            { "label": "开灯", "script": "light.py", "fixed": {"action": "on"} },
+            { "label": "问好", "script": "speaker.py", "fixed": {"text": "欢迎回家"} }
+          ]}
+    ]},
+    { "title": "环境", "cards": [
+        { "type": "custom", "id": "weather_card", "label": "室外天气", "icon": "🌤",
+          "layout": "wide", "subtitle": "$weather_text",
+          "state": { "key": "weather_state", "rules": [
+              { "eq": "rain", "color": "primary", "icon": "🌧", "label": "有雨" },
+              { "eq": "sunny", "color": "tertiary", "icon": "☀️", "label": "晴" },
+              { "default": true, "color": "idle" }
+          ]},
+          "badges": [ { "text": "$pm25", "color": "tertiary" } ],
+          "progress": { "key": "battery", "max": 100, "unit": "%" },
+          "actions": [ { "icon": "▶", "label": "刷新", "script": "weather.py" } ],
+          "tap": { "script": "weather.py" } }
+    ]}
+  ]
+}

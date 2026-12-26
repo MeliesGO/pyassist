@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 单脚本小组件的运行圆盘：品牌蓝紫渐变（与脚本列表头像同色系） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="135"
+        android:startColor="#6E8AFF"
+        android:endColor="#9D6EFF"
+        android:type="linear" />
+</shape>

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyAssist · 脚本编辑</title>
+<link rel="stylesheet" href="/vs/editor/editor.main.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0d1117; color: #c9d1d9;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+  /* ===== 顶部导航（与 /canvas 一致：两页互跳入口） ===== */
+  .topnav {
+    display: flex; align-items: center; gap: 4px;
+    height: 44px; padding: 0 12px; flex-shrink: 0;
+    background: #010409; border-bottom: 1px solid #30363d;
+  }
+  .topnav .brand { font-size: 14px; font-weight: 700; color: #58a6ff; margin-right: 12px; letter-spacing: .3px; }
+  .topnav .tab {
+    padding: 5px 12px; border-radius: 6px; font-size: 13px;
+    color: #8b949e; text-decoration: none; transition: all .12s;
+  }
+  .topnav .tab:hover { background: #21262d; color: #c9d1d9; }
+  .topnav .tab.active { background: #1f6feb; color: #fff; font-weight: 600; }
+
+  /* ===== 工具栏（与 /canvas 的 .toolbar/.tb 同一套视觉） ===== */
+  #toolbar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; background: #161b22; border-bottom: 1px solid #30363d;
+    flex: 0 0 auto;
+  }
+  #scriptSelect, #webappSelect, #webappFileSelect {
+    flex: 0 1 320px; min-width: 0; padding: 5px 8px;
+    background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; border-radius: 6px;
+    font-size: 12px; outline: none;
+  }
+  #webappFileSelect { flex-basis: 240px; }
+  #scriptSelect:focus, #webappSelect:focus, #webappFileSelect:focus { border-color: #58a6ff; }
+  .tb {
+    padding: 5px 12px; border: 1px solid #30363d; border-radius: 6px;
+    background: #21262d; color: #c9d1d9; cursor: pointer; font-size: 12px;
+    transition: all .12s; white-space: nowrap;
+  }
+  .tb:hover { background: #30363d; border-color: #484f58; }
+  .tb.primary { background: #238636; border-color: #238636; color: #fff; }
+  .tb.primary:hover { background: #2ea043; }
+  .tb:disabled { opacity: .35; cursor: default; pointer-events: none; }
+  .spacer { flex: 1; }
+  #statusText {
+    font-size: 11px; color: #8b949e; max-width: 320px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  #editor { flex: 1 1 auto; min-height: 0; }
+  #terminal {
+    flex: 0 0 30%; min-height: 110px; overflow-y: auto;
+    background: #0d1117; border-top: 1px solid #30363d;
+    padding: 6px 12px; margin: 0;
+    font-family: "Fira Code", Consolas, monospace; font-size: 12px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  #terminal .err { color: #f85149; }
+  #terminal .sys { color: #3fb950; }
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <span class="brand">PyAssist</span>
+  <a class="tab active" href="/" aria-current="page">脚本编辑</a>
+  <a class="tab" href="/canvas">工作流编排</a>
+</nav>
+<div id="toolbar">
+  <select id="scriptSelect"></select>
+  <select id="panelSelect" style="display:none"></select>
+  <select id="webappSelect" style="display:none"></select>
+  <select id="webappFileSelect" style="display:none"></select>
+  <button class="tb" id="modeBtn">面板</button>
+  <button class="tb primary" id="saveBtn">保存</button>
+  <button class="tb" id="runBtn">运行</button>
+  <span class="spacer"></span>
+  <span id="statusText"></span>
+</div>
+<div id="editor"></div>
+<div id="terminal"></div>
+
+<script>
+// Monaco AMD 的 worker 走 data: 代理脚本回源绝对路径（importScripts 不受 CORS 限制）
+window.MonacoEnvironment = {
+  getWorkerUrl: function () {
+    return 'data:text/javascript;charset=utf-8,' + encodeURIComponent(
+      "self.importScripts('" + location.origin + "/vs/base/worker/workerMain.js');"
+    );
+  }
+};
+</script>
+<script src="/vs/loader.js"></script>
+<script>
+'use strict';
+
+var editor = null;
+var currentScriptId = null;
+var ws = null;
+var running = false;
+
+var selectEl = document.getElementById('scriptSelect');
+var panelSelectEl = document.getElementById('panelSelect');
+var webappSelectEl = document.getElementById('webappSelect');
+var webappFileSelectEl = document.getElementById('webappFileSelect');
+var modeBtn = document.getElementById('modeBtn');
+var saveBtn = document.getElementById('saveBtn');
+var runBtn = document.getElementById('runBtn');
+var statusEl = document.getElementById('statusText');
+var termEl = document.getElementById('terminal');
+
+/* ---------- 编辑模式：script / panel / webapp（modeBtn 循环切换） ---------- */
+var mode = 'script';
+var currentPanelPath = null;
+var currentWebAppId = null;
+var currentWebAppPath = null;
+
+/* ---------- 鉴权 token（与 App 内 HTTP 触发共用；浏览器存 localStorage） ---------- */
+function getToken() { return localStorage.getItem('pyassist_token') || ''; }
+
+function askToken() {
+  var t = prompt('服务器要求鉴权。请输入 token\n（在 App 触发器页「HTTP 触发」里查看/生成，两个服务共用同一个）：');
+  if (t !== null) localStorage.setItem('pyassist_token', t.trim());
+  return t !== null;
+}
+
+/* fetch 封装：自动带 Bearer；401 时提示输入 token 后重试一次 */
+function api(path, options, retried) {
+  options = options || {};
+  options.headers = options.headers || {};
+  var t = getToken();
+  if (t) options.headers['Authorization'] = 'Bearer ' + t;
+  if (options.body) options.headers['Content-Type'] = 'application/json';
+  return fetch(path, options).then(function (resp) {
+    if (resp.status === 401 && !retried && askToken()) return api(path, options, true);
+    if (resp.status === 401) throw new Error('鉴权失败（401）：token 不对或未设置');
+    return resp;
+  });
+}
+
+/* ---------- 终端 ---------- */
+function termAppend(text, cls) {
+  var span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = text;
+  termEl.appendChild(span);
+  termEl.scrollTop = termEl.scrollHeight;
+}
+
+function setStatus(text) { statusEl.textContent = text; }
+
+/* ---------- 脚本列表与读写 ---------- */
+function loadScripts(keepSelection) {
+  var prev = keepSelection ? currentScriptId : null;
+  return api('/api/scripts').then(function (resp) { return resp.json(); }).then(function (list) {
+    selectEl.innerHTML = '';
+    list.forEach(function (s) {
+      var opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.name + '（#' + s.id + '）';
+      selectEl.appendChild(opt);
+    });
+    if (list.length === 0) {
+      currentScriptId = null;
+      editor.setValue('# 手机 App 里还没有脚本，请先在 App 中创建\n');
+      setStatus('没有脚本');
+      return;
+    }
+    var chosen = list.some(function (s) { return String(s.id) === String(prev); }) ? prev : list[0].id;
+    selectEl.value = chosen;
+    openScript(chosen);
+  }).catch(function (e) { termAppend('[错误] 加载脚本列表失败：' + e.message + '\n', 'err'); });
+}
+
+function openScript(id) {
+  currentScriptId = Number(id);
+  return api('/api/scripts/' + currentScriptId + '/content')
+    .then(function (resp) { return resp.json(); })
+    .then(function (data) {
+      editor.setValue(data.content || '');
+      setStatus('已加载 #' + currentScriptId);
+    })
+    .catch(function (e) { termAppend('[错误] 读取脚本失败：' + e.message + '\n', 'err'); });
+}
+
+function saveScript() {
+  if (mode === 'panel') return savePanel();
+  if (mode === 'webapp') return saveWebAppFile();
+  if (currentScriptId == null) return Promise.reject(new Error('未选择脚本'));
+  return api('/api/scripts/' + currentScriptId + '/content', {
+    method: 'PUT',
+    body: JSON.stringify({ content: editor.getValue() })
+  }).then(function (resp) {
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    setStatus('已保存 #' + currentScriptId + ' ' + new Date().toLocaleTimeString());
+  });
+}
+
+/* ---------- 面板编辑 ---------- */
+function setLang(lang) {
+  var m = editor.getModel();
+  if (m) monaco.editor.setModelLanguage(m, lang);
+}
+
+function setMode(m) {
+  mode = m;
+  selectEl.style.display = m === 'script' ? '' : 'none';
+  panelSelectEl.style.display = m === 'panel' ? '' : 'none';
+  webappSelectEl.style.display = m === 'webapp' ? '' : 'none';
+  webappFileSelectEl.style.display = m === 'webapp' ? '' : 'none';
+  runBtn.style.display = m === 'script' ? '' : 'none';
+  modeBtn.textContent = m === 'script' ? '面板' : (m === 'panel' ? '应用' : '脚本');
+  modeBtn.classList.toggle('primary', m !== 'script');
+  if (m === 'panel') loadPanels(false);
+  else if (m === 'webapp') loadWebApps(false);
+  else { setLang('python'); setStatus('脚本模式'); }
+}
+
+function loadPanels(keep) {
+  var prev = keep ? currentPanelPath : null;
+  return api('/api/panels').then(function (resp) { return resp.json(); }).then(function (list) {
+    panelSelectEl.innerHTML = '';
+    list.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.path;
+      opt.textContent = (p.icon || '') + ' ' + p.name + (p.isJson ? '' : '（旧格式，只读）');
+      panelSelectEl.appendChild(opt);
+    });
+    if (!list.length) {
+      currentPanelPath = null;
+      editor.setValue('{\n  "name": "示例",\n  "sections": []\n}\n');
+      setStatus('没有面板（手机 App 里创建后刷新）');
+      return;
+    }
+    currentPanelPath = list.some(function (p) { return p.path === prev; }) ? prev : list[0].path;
+    panelSelectEl.value = currentPanelPath;
+    openPanel(currentPanelPath);
+  }).catch(function (e) { termAppend('[错误] 加载面板失败：' + e.message + '\n', 'err'); });
+}
+
+function openPanel(path) {
+  currentPanelPath = path;
+  return api('/api/panel/content?path=' + encodeURIComponent(path))
+    .then(function (resp) { return resp.json(); })
+    .then(function (data) {
+      editor.setValue(data.content || '');
+      setLang('json');
+      setStatus('已加载面板');
+    })
+    .catch(function (e) { termAppend('[错误] 读取面板失败：' + e.message + '\n', 'err'); });
+}
+
+function savePanel() {
+  if (!currentPanelPath) return Promise.reject(new Error('未选择面板'));
+  return api('/api/panel/content', {
+    method: 'POST',
+    body: JSON.stringify({ path: currentPanelPath, content: editor.getValue() })
+  }).then(function (resp) { return resp.json(); }).then(function (d) {
+    if (!d.ok) throw new Error(d.error || '保存被拒绝');
+    setStatus('已保存面板（手机端会自动刷新）' + new Date().toLocaleTimeString());
+  });
+}
+
+/* ---------- WebApp 容器编辑（WebApp 2.0 多文件；保存即生效，下次打开应用就是新版） ---------- */
+function langOf(path) {
+  var ext = (path.split('.').pop() || '').toLowerCase();
+  return { js: 'javascript', jsx: 'javascript', mjs: 'javascript', py: 'python', json: 'json',
+    md: 'markdown', css: 'css', html: 'html', txt: 'plaintext' }[ext] || 'plaintext';
+}
+
+function loadWebApps(keep) {
+  var prev = keep ? currentWebAppId : null;
+  return api('/api/webapps').then(function (resp) { return resp.json(); }).then(function (list) {
+    webappSelectEl.innerHTML = '';
+    list.forEach(function (a) {
+      var opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = (a.icon || '') + ' ' + a.name;
+      webappSelectEl.appendChild(opt);
+    });
+    if (!list.length) {
+      currentWebAppId = null;
+      webappFileSelectEl.innerHTML = '';
+      editor.setValue('// 手机 App 里还没有应用容器，请先在 脚本页→应用 里创建\n');
+      setStatus('没有应用');
+      return;
+    }
+    var chosen = list.some(function (a) { return a.id === prev; }) ? prev : list[0].id;
+    webappSelectEl.value = chosen;
+    loadWebAppFiles(chosen, keep ? currentWebAppPath : null);
+  }).catch(function (e) { termAppend('[错误] 加载应用列表失败：' + e.message + '\n', 'err'); });
+}
+
+function loadWebAppFiles(appId, keepPath) {
+  currentWebAppId = appId;
+  return api('/api/webapps/' + encodeURIComponent(appId) + '/files')
+    .then(function (resp) { return resp.json(); })
+    .then(function (d) {
+      if (!d.ok) throw new Error(d.error || '读取失败');
+      webappFileSelectEl.innerHTML = '';
+      // 一层缩进：按目录分 optgroup，根目录文件平铺在前
+      var groups = {};
+      (d.files || []).forEach(function (f) {
+        var i = f.path.lastIndexOf('/');
+        var dir = i < 0 ? '' : f.path.substring(0, i);
+        (groups[dir] = groups[dir] || []).push(f.path);
+      });
+      Object.keys(groups).sort().forEach(function (dir) {
+        var parent = webappFileSelectEl;
+        if (dir) {
+          parent = document.createElement('optgroup');
+          parent.label = dir + '/';
+          webappFileSelectEl.appendChild(parent);
+        }
+        groups[dir].forEach(function (p) {
+          var opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          parent.appendChild(opt);
+        });
+      });
+      var paths = (d.files || []).map(function (f) { return f.path; });
+      if (!paths.length) { currentWebAppPath = null; editor.setValue(''); setStatus('容器内没有可编辑文本文件'); return; }
+      currentWebAppPath = keepPath && paths.indexOf(keepPath) >= 0 ? keepPath : paths[0];
+      webappFileSelectEl.value = currentWebAppPath;
+      openWebAppFile(currentWebAppPath);
+    })
+    .catch(function (e) { termAppend('[错误] 加载文件清单失败：' + e.message + '\n', 'err'); });
+}
+
+function openWebAppFile(path) {
+  currentWebAppPath = path;
+  return api('/api/webapps/' + encodeURIComponent(currentWebAppId) + '/file?path=' + encodeURIComponent(path))
+    .then(function (resp) { return resp.json(); })
+    .then(function (d) {
+      if (!d.ok) throw new Error(d.error || '读取失败');
+      editor.setValue(d.content || '');
+      setLang(langOf(path));
+      setStatus('已加载 ' + path);
+    })
+    .catch(function (e) { termAppend('[错误] 读取文件失败：' + e.message + '\n', 'err'); });
+}
+
+function saveWebAppFile() {
+  if (!currentWebAppId || !currentWebAppPath) return Promise.reject(new Error('未选择应用文件'));
+  return api('/api/webapps/' + encodeURIComponent(currentWebAppId) + '/file', {
+    method: 'POST',
+    body: JSON.stringify({ path: currentWebAppPath, content: editor.getValue() })
+  }).then(function (resp) { return resp.json(); }).then(function (d) {
+    if (!d.ok) throw new Error(d.error || '保存被拒绝');
+    setStatus('已保存 ' + currentWebAppPath + '（手机端下次打开即生效）' + new Date().toLocaleTimeString());
+  });
+}
+
+/* ---------- WebSocket 运行 ---------- */
+function ensureWs() {
+  return new Promise(function (resolve, reject) {
+    if (ws && ws.readyState === WebSocket.OPEN) return resolve(ws);
+    var url = 'ws://' + location.host + '/ws' + (getToken() ? '?token=' + encodeURIComponent(getToken()) : '');
+    var sock = new WebSocket(url);
+    ws = sock;
+    sock.onopen = function () { resolve(sock); };
+    sock.onerror = function () {
+      if (ws === sock) ws = null;
+      reject(new Error('WebSocket 连接失败' + (getToken() ? '' : '（若服务器设了 token，请先点运行/保存触发输入）')));
+    };
+    sock.onclose = function () {
+      if (ws === sock) ws = null;
+      if (running) {
+        termAppend('[连接已断开，运行状态未知，请到 App 日志页确认]\n', 'sys');
+        running = false;
+        updateRunBtn();
+      }
+    };
+    sock.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.type === 'output') {
+        termAppend(msg.text, msg.tag === 'ERR' ? 'err' : null);
+      } else if (msg.type === 'status') {
+        if (msg.status === 'RUNNING') {
+          setStatus('运行中（logId=' + msg.logId + '）…');
+        } else {
+          termAppend('\n──── 运行结束：' + msg.status + '（logId=' + msg.logId + '）────\n', 'sys');
+          setStatus('运行结束：' + msg.status);
+          running = false;
+          updateRunBtn();
+        }
+      } else if (msg.type === 'error') {
+        termAppend('[服务端] ' + msg.message + '\n', 'err');
+        running = false;
+        updateRunBtn();
+      }
+    };
+  });
+}
+
+function updateRunBtn() {
+  runBtn.disabled = running;
+  runBtn.textContent = running ? '运行中…' : '运行';
+}
+
+function runScript() {
+  if (mode !== 'script') { setStatus(mode === 'panel' ? '面板模式无运行（保存即同步到手机）' : '应用模式无运行（保存即生效，到手机端打开验证）'); return; }
+  if (running || currentScriptId == null) return;
+  // 闭环：先保存 → 再经 WS 发 run → 手机执行 → 输出实时回显
+  saveScript()
+    .then(function () { return ensureWs(); })
+    .then(function (sock) {
+      termAppend('\n──── 开始运行 #' + currentScriptId + ' ' + new Date().toLocaleTimeString() + ' ────\n', 'sys');
+      running = true;
+      updateRunBtn();
+      sock.send(JSON.stringify({ type: 'run', scriptId: currentScriptId }));
+    })
+    .catch(function (e) { termAppend('[错误] ' + e.message + '\n', 'err'); });
+}
+
+/* ---------- Monaco 加载 ---------- */
+require.config({ paths: { vs: '/vs' } });
+
+function loadEditorMain() {
+  require(['vs/editor/editor.main'], function () {
+    editor = monaco.editor.create(document.getElementById('editor'), {
+      value: '# 加载中…\n',
+      language: 'python',
+      theme: 'vs-dark',
+      automaticLayout: true,
+      fontSize: 14,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false
+    });
+    // 快捷键与工作流画布一致：Ctrl+S 保存 / Ctrl+Enter 运行
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () {
+      saveScript().catch(function (e) { termAppend('[错误] 保存失败：' + e.message + '\n', 'err'); });
+    });
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () {
+      runScript();
+    });
+    loadScripts(false);
+  }, function () {
+    termAppend('[错误] Monaco 编辑器加载失败（/vs/editor/editor.main.js 不可达）\n', 'err');
+  });
+}
+
+// 先加载中文语言包，失败（404 等）则用英文兜底
+require(['vs/nls.messages.zh-cn'], loadEditorMain, loadEditorMain);
+
+/* ---------- 事件绑定 ---------- */
+selectEl.addEventListener('change', function () { openScript(selectEl.value); });
+panelSelectEl.addEventListener('change', function () { openPanel(panelSelectEl.value); });
+webappSelectEl.addEventListener('change', function () { loadWebAppFiles(webappSelectEl.value, null); });
+webappFileSelectEl.addEventListener('change', function () { openWebAppFile(webappFileSelectEl.value); });
+modeBtn.addEventListener('click', function () {
+  setMode(mode === 'script' ? 'panel' : (mode === 'panel' ? 'webapp' : 'script'));
+});
+saveBtn.addEventListener('click', function () {
+  saveScript().catch(function (e) { termAppend('[错误] 保存失败：' + e.message + '\n', 'err'); });
+});
+runBtn.addEventListener('click', runScript);
+</script>
+</body>
+</html>

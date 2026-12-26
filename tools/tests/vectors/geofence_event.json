@@ -1,0 +1,25 @@
+{
+  "comment": "地理围栏事件契约（GeoFenceMonitor 状态机命中 → 触发器 extras → 脚本 intent_extra()）。config 字段名与 extras 键名双端共享：Kotlin 侧 EventConfig/GeoFenceMonitor 产，Python 侧脚本消费。改动必须同步本文件与两侧用例（docs/核心链路加固方案.md）。transition 取值 enter/exit（config 里可为 both=两者都触发）；首次评估静默落位不补触发。",
+  "event": "geofence",
+  "config_fields": {
+    "event": "event",
+    "lat": "lat",
+    "lng": "lng",
+    "radius_m": "radius_m",
+    "transition": "transition",
+    "dwell_sec": "dwell_sec"
+  },
+  "transition_values": ["enter", "exit", "both"],
+  "extras_keys": {
+    "trigger": "trigger",
+    "event": "event",
+    "transition": "transition",
+    "fence_lat": "fence_lat",
+    "fence_lng": "fence_lng",
+    "fence_radius_m": "fence_radius_m",
+    "lat": "lat",
+    "lng": "lng",
+    "accuracy": "accuracy",
+    "distance_m": "distance_m"
+  }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 列表行首的渐变圆点 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:angle="45"
+        android:startColor="#6E8AFF"
+        android:endColor="#9D6EFF"
+        android:type="linear" />
+    <size android:width="8dp" android:height="8dp" />
+</shape>

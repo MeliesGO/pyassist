@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- 启动图标背景：深色对角渐变 + 左上品牌蓝光晕（E3「原子环 P」，与全局品牌主题同源） -->
+    <path android:pathData="M0,0h1024v1024h-1024z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0" android:startY="0"
+                android:endX="1024" android:endY="1024">
+                <item android:offset="0" android:color="#FF181B2C"/>
+                <item android:offset="1" android:color="#FF0C0E16"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M-140,300 A540,540 0 1,1 940,300 A540,540 0 1,1 -140,300 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="400" android:centerY="300"
+                android:gradientRadius="540">
+                <item android:offset="0" android:color="#426E8AFF"/>
+                <item android:offset="1" android:color="#006E8AFF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

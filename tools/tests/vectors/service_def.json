@@ -1,0 +1,27 @@
+{
+  "contract": "service_def noexec/bins 双端契约（app/src/main/assets/upy/upy_supervisor.py ⇄ app/src/main/java/com/pyassist/data/ServiceSupervisorCore.kt）",
+  "constants": {
+    "SHARED_MOUNT": "/root/shared",
+    "STAGE_ROOT": "/usr/local/pyassist-bin",
+    "DEFAULT_WORKDIR": "/root/shared"
+  },
+  "bins_rules": {
+    "must_start_with": "/root/shared/",
+    "forbid_segments": [".."],
+    "note": "工作区(noexec)里的二进制经 bins 登台拷进 rootfs STAGE_ROOT/<服务名>/，注入 PATH 前缀与 PYASSIST_SVC_BINDIR"
+  },
+  "noexec_cases": [
+    {"cmd": "/root/shared/services/bin/frpc -c x.toml", "workdir": "/root/shared", "risk": true,  "why": "命令位绝对路径落 noexec 区"},
+    {"cmd": "./x.sh", "workdir": "/root/shared/services", "risk": true,  "why": "相对路径按 workdir 解析后落 noexec 区"},
+    {"cmd": "../bin/x", "workdir": "/root/shared/services", "risk": true,  "why": "上跳后仍在 noexec 区"},
+    {"cmd": "nohup /root/shared/x &", "workdir": "/root", "risk": true,  "why": "包装器前缀后命令位仍命中"},
+    {"cmd": "VAR=1 exec /root/shared/x", "workdir": "/root", "risk": true,  "why": "赋值+exec 包装器后命令位命中"},
+    {"cmd": "python3 /root/shared/x.py", "workdir": "/root/shared", "risk": false, "why": "解释器调用——命令位是 /usr 的 python3，脚本只是被读"},
+    {"cmd": "bash x.sh", "workdir": "/root/shared", "risk": false, "why": "解释器裸名走 PATH"},
+    {"cmd": "frpc -c /root/shared/services/frpc.toml", "workdir": "/root/shared", "risk": false, "why": "工作区路径只是参数（配置文件被读）"},
+    {"cmd": "./alist server", "workdir": "/usr/local/alist", "risk": false, "why": "workdir 在 rootfs，可执行"},
+    {"cmd": "node /root/shared/mcp/dist/index.js", "workdir": "/root/shared", "risk": false, "why": "解释器调用"},
+    {"cmd": "sleep 100", "workdir": "/root/shared", "risk": false, "why": "裸名走 PATH"},
+    {"cmd": "[ -f data/config.json ] || { timeout 8 ./alist server --data ./data >/dev/null 2>&1 || true; }\npython3 -c \"pass\" || true\nexec ./alist server --data ./data", "workdir": "/usr/local/alist", "risk": false, "why": "alist 预设多行形态不误拦"}
+  ]
+}

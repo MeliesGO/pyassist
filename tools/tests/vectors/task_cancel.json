@@ -1,0 +1,62 @@
+{
+  "comment": "任务级取消契约向量（Phase 1，主线 1）：Kotlin ExecutionBus/PythonService/PythonExecutor 与 Python pyext/taskctx/runner 双端消费。主进程是终态唯一解释者：任务自报 CANCELED 按 manualStop/timedOut 归一并去重；取消宽限期到期才允许 MSG_STOP 强杀 :py 兜底。改动取消协议必须同步向量与双端用例（test_cancel_token.py / CancelContractTest.kt）。",
+  "protocol": {
+    "cancel_message": "MSG_CANCEL_EXECUTION",
+    "cancel_message_id": 15,
+    "cancel_reason_key": "cancelReason",
+    "forced_stop_message": "MSG_STOP",
+    "forced_stop_message_id": 2,
+    "grace_ms": 5000,
+    "canceled_status": "CANCELED",
+    "cancelled_error": "任务已取消",
+    "reasons": {
+      "user": "user",
+      "timeout": "timeout",
+      "stop_all": "stop_all"
+    }
+  },
+  "status_normalization": [
+    {
+      "name": "manual_stop_maps_canceled_to_KILLED",
+      "raw": "CANCELED",
+      "manualStop": true,
+      "timedOut": false,
+      "expect": "KILLED"
+    },
+    {
+      "name": "timeout_maps_canceled_to_TIMEOUT",
+      "raw": "CANCELED",
+      "manualStop": false,
+      "timedOut": true,
+      "expect": "TIMEOUT"
+    },
+    {
+      "name": "manual_stop_wins_race_over_timeout",
+      "raw": "CANCELED",
+      "manualStop": true,
+      "timedOut": true,
+      "expect": "KILLED"
+    },
+    {
+      "name": "plain_cancel_keeps_CANCELED",
+      "raw": "CANCELED",
+      "manualStop": false,
+      "timedOut": false,
+      "expect": "CANCELED"
+    },
+    {
+      "name": "success_passthrough",
+      "raw": "SUCCESS",
+      "manualStop": true,
+      "timedOut": true,
+      "expect": "SUCCESS"
+    },
+    {
+      "name": "failed_passthrough",
+      "raw": "FAILED",
+      "manualStop": false,
+      "timedOut": true,
+      "expect": "FAILED"
+    }
+  ]
+}
